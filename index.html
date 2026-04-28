@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shiver — Painel de Afiliados</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root {
+  --bg: #060606;
+  --panel: rgba(255,255,255,0.04);
+  --panel-2: rgba(255,255,255,0.025);
+  --panel-solid: #0d0d0d;
+  --panel-border: rgba(255,255,255,0.08);
+  --text: #FFFFFF;
+  --text-dim: rgba(255,255,255,0.56);
+  --text-muted: rgba(255,255,255,0.35);
+  --primary: #29ABE2;
+  --primary-soft: rgba(41,171,226,0.16);
+  --primary-line: rgba(41,171,226,0.34);
+  --green: #0DFA08;
+  --green-soft: rgba(13,250,8,0.14);
+  --green-line: rgba(13,250,8,0.32);
+  --warn: #ffb75e;
+  --warn-soft: rgba(255,183,94,0.14);
+  --warn-line: rgba(255,183,94,0.34);
+  --danger: #ff5770;
+  --danger-soft: rgba(255,87,112,0.14);
+  --danger-line: rgba(255,87,112,0.34);
+  --shadow: 0 20px 60px -25px rgba(0,0,0,0.7);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --sidebar-w: 240px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  background:var(--bg);color:var(--text);
+  font-size:14px;line-height:1.4;
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+
+/* ===== LAYOUT ===== */
+.app{
+  display:grid;
+  grid-template-columns:var(--sidebar-w) 1fr;
+  grid-template-rows:auto 1fr;
+  grid-template-areas:"sidebar header" "sidebar main";
+  min-height:100vh;
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar{
+  grid-area:sidebar;background:var(--panel-solid);
+  border-right:1px solid var(--panel-border);
+  padding:22px 14px;display:flex;flex-direction:column;gap:4px;
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+.sidebar .brand{padding:6px 10px 22px;display:flex;flex-direction:column;gap:4px;}
+.sidebar-logo{width:110px;height:auto;object-fit:contain;margin-bottom:14px;opacity:.95;}
+.sidebar .brand .title{
+  font-size:18px;font-weight:800;letter-spacing:0.02em;
+  background:linear-gradient(135deg,var(--primary),#fff);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.sidebar .brand .sub{font-size:10px;font-weight:600;color:var(--text-muted);letter-spacing:.15em;text-transform:uppercase;}
+
+.nav-item{
+  display:flex;align-items:center;gap:12px;
+  padding:11px 14px;border-radius:var(--radius-sm);
+  cursor:pointer;color:var(--text-dim);font-size:13px;font-weight:500;
+  border:1px solid transparent;transition:all .18s;
+  background:none;font-family:inherit;width:100%;text-align:left;
+}
+.nav-item:hover{color:var(--text);background:var(--panel);}
+.nav-item.active{color:var(--text);background:var(--primary-soft);border-color:var(--primary-line);font-weight:600;}
+.nav-item .dot{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.5;}
+.nav-item.active .dot{background:var(--primary);opacity:1;box-shadow:0 0 12px var(--primary);}
+
+.sidebar-footer{
+  margin-top:auto;padding:14px 10px 6px;
+  font-size:10px;color:var(--text-muted);
+  border-top:1px solid var(--panel-border);
+}
+.sidebar-footer small{display:block;margin-top:4px;opacity:.7;}
+.live-row{display:flex;align-items:center;gap:8px;margin-top:6px;font-variant-numeric:tabular-nums;}
+.dot-live{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* ===== HEADER ===== */
+.header{
+  grid-area:header;
+  border-bottom:1px solid var(--panel-border);
+  padding:14px 24px;
+  display:flex;align-items:center;gap:12px 14px;flex-wrap:wrap;
+  position:sticky;top:0;z-index:40;
+  backdrop-filter:blur(14px);
+  background-color:rgba(6,6,6,.85);
+  min-height:74px;
+}
+.filter-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--panel-border);border-radius:999px;padding:4px;gap:2px;}
+.seg button{
+  background:transparent;color:var(--text-dim);border:0;
+  padding:8px 14px;border-radius:999px;font-size:12px;font-weight:600;
+  cursor:pointer;font-family:inherit;transition:all .18s;letter-spacing:.02em;
+}
+.seg button:hover{color:var(--text);}
+.seg button.active{background:var(--primary);color:var(--bg);box-shadow:0 4px 14px var(--primary-soft);}
+
+.search-input{
+  background:var(--panel);border:1px solid var(--panel-border);
+  color:var(--text);padding:9px 14px;border-radius:999px;
+  font-size:12px;font-weight:500;font-family:inherit;width:200px;transition:all .18s;
+}
+.search-input:focus{outline:none;border-color:var(--primary-line);}
+
+.header-right{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.header-brand{
+  display:flex;align-items:center;gap:12px;
+  padding:6px 14px 6px 6px;
+  background:var(--panel);border:1px solid var(--panel-border);border-radius:999px;
+}
+.header-brand img{height:28px;width:auto;max-width:100px;object-fit:contain;}
+.header-brand .meta{font-size:10px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.1em;line-height:1;}
+.header-brand .meta strong{display:block;font-size:13px;color:var(--text);margin-top:2px;text-transform:none;}
+
+/* NEW AFFILIATE BUTTON */
+.btn-new{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--primary);color:var(--bg);
+  border:none;padding:9px 18px;border-radius:999px;
+  font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;
+  transition:filter .18s;letter-spacing:.02em;
+}
+.btn-new:hover{filter:brightness(1.1);}
+.btn-new .plus{font-size:16px;line-height:1;}
+
+/* ===== MAIN ===== */
+.main{grid-area:main;padding:24px 28px 48px;min-width:0;}
+
+.view-title{display:flex;align-items:baseline;gap:12px;margin-bottom:20px;}
+.view-title h1{font-size:24px;font-weight:700;letter-spacing:-.01em;}
+.view-title .subtitle{color:var(--text-dim);font-size:13px;}
+.view-title .badge{
+  margin-left:auto;font-size:11px;font-weight:600;color:var(--primary);
+  background:var(--primary-soft);padding:4px 10px;
+  border-radius:999px;border:1px solid var(--primary-line);
+}
+
+/* ===== KPIs ===== */
+.kpi-row{display:grid;gap:12px;grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:16px;}
+@media(max-width:1200px){.kpi-row{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:700px){.kpi-row{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+.kpi{
+  background:var(--panel);border:1px solid var(--panel-border);
+  border-radius:var(--radius);padding:18px 20px;
+  display:flex;flex-direction:column;gap:6px;
+  transition:all .25s;position:relative;overflow:hidden;
+}
+.kpi::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--kpi-color,var(--primary)),transparent);
+  opacity:0;transition:opacity .25s;
+}
+.kpi:hover{border-color:var(--primary-line);transform:translateY(-2px);}
+.kpi:hover::before{opacity:1;}
+.kpi .label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600;}
+.kpi .value{font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1;color:var(--kpi-color,var(--text));}
+.kpi.accent{background:linear-gradient(135deg,var(--primary-soft),transparent);border-color:var(--primary-line);}
+.kpi.accent .value{color:var(--primary);}
+
+/* ===== CHART + RANKING ===== */
+.chart-grid{display:grid;grid-template-columns:minmax(0,65fr) minmax(0,35fr);gap:12px;margin-bottom:20px;}
+@media(max-width:1100px){.chart-grid{grid-template-columns:1fr;}}
+.chart-card{background:var(--panel);border:1px solid var(--panel-border);border-radius:var(--radius);padding:22px 24px;}
+.chart-head{display:flex;align-items:center;gap:14px;margin-bottom:18px;flex-wrap:wrap;}
+.chart-head h3{font-size:15px;font-weight:600;}
+.chart-head .chart-sub{color:var(--text-dim);font-size:12px;}
+.chart-canvas-wrap{position:relative;height:240px;}
+
+.rank-list{display:flex;flex-direction:column;gap:4px;margin-top:6px;}
+.rank-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius-sm);transition:background .15s;}
+.rank-item:hover{background:var(--panel);}
+.rank-pos{font-size:11px;color:var(--text-muted);width:18px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600;}
+.rank-pos.gold{color:#f5c542;}.rank-pos.silver{color:#c8d0dd;}.rank-pos.bronze{color:#d1985a;}
+.rank-avatar{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;}
+.rank-name{font-size:12px;font-weight:500;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rank-ftd{font-size:11px;font-weight:700;color:var(--primary);background:var(--primary-soft);padding:3px 9px;border-radius:999px;font-variant-numeric:tabular-nums;}
+
+/* ===== SECTION ===== */
+.section{margin-top:20px;}
+.section-title{
+  font-size:12px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.1em;font-weight:600;
+  margin-bottom:12px;padding-left:2px;display:flex;align-items:center;gap:10px;
+}
+.section-title::before{content:'';width:3px;height:14px;background:var(--primary);border-radius:2px;}
+.section-title .count{
+  margin-left:auto;font-size:11px;color:var(--text-muted);
+  background:var(--panel);padding:3px 10px;border-radius:999px;font-weight:600;
+  letter-spacing:0;text-transform:none;
+}
+
+.aff-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+
+/* ===== AFFILIATE CARDS ===== */
+.affiliates-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;}
+
+.aff-card{
+  background:var(--panel);border:1px solid var(--panel-border);
+  border-radius:var(--radius);overflow:hidden;
+  transition:all .25s;cursor:pointer;position:relative;
+}
+.aff-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--card-color,var(--primary)),transparent);
+  opacity:0;transition:opacity .25s;
+}
+.aff-card:hover{border-color:var(--primary-line);transform:translateY(-2px);}
+.aff-card:hover::before{opacity:1;}
+.aff-card.expanded{border-color:var(--primary-line);background:linear-gradient(180deg,var(--primary-soft),var(--panel) 60%);}
+.aff-card.expanded::before{opacity:1;}
+
+.card-main{padding:18px 20px;}
+.card-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px;}
+.card-avatar{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;}
+.card-info{flex:1;min-width:0;}
+.card-name{font-size:14px;font-weight:600;margin-bottom:6px;}
+.card-tags{display:flex;gap:5px;flex-wrap:wrap;}
+
+.tag{font-size:10px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;letter-spacing:.02em;border:1px solid;}
+.tag-green{background:var(--green-soft);color:var(--green);border-color:var(--green-line);}
+.tag-amber{background:var(--warn-soft);color:var(--warn);border-color:var(--warn-line);}
+.tag-red{background:var(--danger-soft);color:var(--danger);border-color:var(--danger-line);}
+.tag-blue{background:var(--primary-soft);color:var(--primary);border-color:var(--primary-line);}
+
+/* delete btn on card */
+.card-delete{
+  position:absolute;top:12px;right:12px;
+  background:transparent;border:none;color:var(--text-muted);
+  cursor:pointer;font-size:16px;line-height:1;
+  padding:4px;border-radius:6px;transition:all .15s;
+  opacity:0;
+}
+.aff-card:hover .card-delete{opacity:1;}
+.card-delete:hover{background:var(--danger-soft);color:var(--danger);}
+
+.card-progress-section{margin-bottom:16px;}
+.progress-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}
+.progress-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600;}
+.progress-pct{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;}
+.progress-track{height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:3px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+
+.next-action{
+  display:flex;align-items:center;gap:10px;
+  background:var(--panel-2);border:1px solid var(--panel-border);
+  border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:14px;
+}
+.next-action-icon{font-size:16px;flex-shrink:0;}
+.next-action-text{font-size:12px;color:var(--text-dim);line-height:1.35;flex:1;}
+.next-action-text strong{color:var(--text);display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-bottom:2px;}
+
+.mini-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.mini-metric{background:var(--panel-2);border:1px solid var(--panel-border);border-radius:var(--radius-sm);padding:9px 10px;text-align:center;}
+.mini-metric-value{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em;}
+.mini-metric-label{font-size:10px;color:var(--text-muted);margin-top:2px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;}
+
+.timeline-row{display:flex;gap:4px;align-items:center;}
+.tl-block{flex:1;height:20px;border-radius:4px;}
+.tl-block.good{background:var(--green);opacity:.85;}
+.tl-block.med{background:var(--warn);opacity:.85;}
+.tl-block.bad{background:var(--danger);opacity:.85;}
+.tl-block.empty{background:rgba(255,255,255,.06);}
+.tl-label{font-size:10px;color:var(--text-muted);margin-left:6px;white-space:nowrap;text-transform:uppercase;letter-spacing:.06em;font-weight:600;}
+
+/* ===== EXPANDED DETAIL ===== */
+.card-detail{border-top:1px solid var(--panel-border);padding:18px 20px;display:none;animation:slideDown .25s ease;background:rgba(0,0,0,.2);}
+.card-detail.open{display:block;}
+@keyframes slideDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+
+.detail-tabs{display:flex;gap:4px;margin-bottom:16px;}
+.dtab{padding:6px 14px;border-radius:999px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--panel-border);background:transparent;color:var(--text-dim);font-family:inherit;transition:all .15s;letter-spacing:.02em;}
+.dtab:hover{color:var(--text);}
+.dtab.active{background:var(--primary-soft);border-color:var(--primary-line);color:var(--primary);}
+.dtab-content{display:none;}
+.dtab-content.active{display:block;}
+
+.check-section{margin-bottom:14px;}
+.check-section-title{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--panel-border);}
+.check-item{display:flex;align-items:center;gap:9px;padding:6px 0;font-size:12px;color:var(--text-dim);cursor:pointer;}
+.check-item input{accent-color:var(--primary);width:14px;height:14px;cursor:pointer;}
+.check-item label{cursor:pointer;}
+.check-item.checked label{color:var(--text-muted);text-decoration:line-through;}
+
+.status-section{display:flex;flex-direction:column;gap:12px;}
+.status-field label{display:block;font-size:10px;color:var(--text-muted);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px;}
+.status-field input,.status-field textarea{
+  width:100%;background:var(--panel);border:1px solid var(--panel-border);
+  border-radius:var(--radius-sm);padding:9px 12px;color:var(--text);
+  font-family:inherit;font-size:12px;resize:none;transition:all .15s;
+}
+.status-field input:focus,.status-field textarea:focus{outline:none;border-color:var(--primary-line);}
+.status-row{display:flex;align-items:center;gap:9px;padding:6px 0;font-size:12px;cursor:pointer;}
+.status-row input{accent-color:var(--green);width:14px;height:14px;cursor:pointer;}
+
+.perf-add-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:flex-end;}
+.pf{display:flex;flex-direction:column;gap:4px;}
+.pf label{font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em;}
+.pf input,.pf select{background:var(--panel);border:1px solid var(--panel-border);border-radius:8px;color:var(--text);font-family:inherit;font-size:12px;padding:7px 10px;}
+.pf input[type=date]{width:140px;}.pf input[type=number]{width:80px;}.pf select{width:100px;}
+.pf-save{padding:8px 16px;background:var(--primary);color:var(--bg);border:none;border-radius:8px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:filter .15s;align-self:flex-end;}
+.pf-save:hover{filter:brightness(1.1);}
+
+.perf-table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;font-variant-numeric:tabular-nums;}
+.perf-table thead th{text-align:left;color:var(--text-muted);padding:10px;border-bottom:1px solid var(--panel-border);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;}
+.perf-table tbody td{padding:10px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text-dim);}
+.perf-table tbody tr:last-child td{border-bottom:none;}
+.perf-table tbody tr:hover{background:var(--panel-2);}
+.day-chip{font-size:10px;padding:3px 9px;border-radius:999px;font-weight:600;border:1px solid;}
+.del-btn{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:13px;}
+.del-btn:hover{color:var(--danger);}
+
+.alert-banner{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:var(--radius-sm);margin-bottom:12px;font-size:12px;font-weight:500;border:1px solid;}
+.alert-banner.a-red{background:var(--danger-soft);border-color:var(--danger-line);color:var(--danger);}
+.alert-banner.a-amber{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn);}
+.alert-banner.a-green{background:var(--green-soft);border-color:var(--green-line);color:var(--green);}
+
+/* ===== MODAL ===== */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.7);
+  backdrop-filter:blur(6px);z-index:200;
+  display:none;align-items:center;justify-content:center;
+}
+.modal-overlay.open{display:flex;animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+.modal{
+  background:var(--panel-solid);border:1px solid var(--panel-border);
+  border-radius:var(--radius);padding:28px;width:420px;max-width:calc(100vw - 32px);
+  box-shadow:var(--shadow);animation:slideUp .25s ease;
+}
+@keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+.modal-title{font-size:18px;font-weight:700;margin-bottom:20px;}
+.modal-field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;}
+.modal-field label{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+.modal-field input{
+  background:var(--panel);border:1px solid var(--panel-border);
+  color:var(--text);padding:11px 14px;border-radius:var(--radius-sm);
+  font-family:inherit;font-size:14px;transition:all .15s;
+}
+.modal-field input:focus{outline:none;border-color:var(--primary-line);}
+
+.color-picker{display:flex;gap:10px;flex-wrap:wrap;}
+.color-dot{
+  width:32px;height:32px;border-radius:50%;cursor:pointer;
+  border:2px solid transparent;transition:all .18s;
+  display:flex;align-items:center;justify-content:center;font-size:12px;
+  position:relative;
+}
+.color-dot:hover{transform:scale(1.15);}
+.color-dot.selected{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.2);}
+.color-dot-custom{background:var(--panel);border-color:var(--panel-border);font-size:14px;}
+.color-dot-custom:hover{border-color:var(--primary-line);}
+.color-dot-custom.selected{border-color:#fff;}
+
+.modal-actions{display:flex;gap:10px;margin-top:22px;justify-content:flex-end;}
+.btn-cancel{
+  background:var(--panel);border:1px solid var(--panel-border);color:var(--text-dim);
+  padding:10px 20px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:600;
+  cursor:pointer;transition:all .15s;
+}
+.btn-cancel:hover{color:var(--text);}
+.btn-confirm{
+  background:var(--primary);color:var(--bg);border:none;
+  padding:10px 24px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:700;
+  cursor:pointer;transition:filter .15s;
+}
+.btn-confirm:hover{filter:brightness(1.1);}
+.btn-confirm:disabled{opacity:.5;cursor:not-allowed;filter:none;}
+
+/* ===== CONFIRM DELETE MODAL ===== */
+.modal-del .modal-title{color:var(--danger);}
+.modal-del .modal-body{font-size:14px;color:var(--text-dim);margin-bottom:8px;}
+.modal-del .modal-body strong{color:var(--text);}
+.btn-delete{background:var(--danger);color:#fff;border:none;padding:10px 24px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:filter .15s;}
+.btn-delete:hover{filter:brightness(1.1);}
+
+/* ===== LOADING / EMPTY ===== */
+.empty-state{background:var(--panel);border:1px dashed var(--panel-border);border-radius:var(--radius);padding:48px;text-align:center;color:var(--text-dim);}
+.loading-state{display:flex;align-items:center;justify-content:center;gap:12px;padding:40px;color:var(--text-dim);font-size:14px;}
+.spinner{width:20px;height:20px;border:2px solid rgba(255,255,255,.1);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ===== SYNC STATUS ===== */
+.sync-badge{font-size:10px;font-weight:600;padding:3px 10px;border-radius:999px;transition:all .3s;}
+.sync-badge.ok{background:var(--green-soft);color:var(--green);border:1px solid var(--green-line);}
+.sync-badge.saving{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-line);}
+.sync-badge.error{background:var(--danger-soft);color:var(--danger);border:1px solid var(--danger-line);}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:10px;}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.14);}
+
+@media(max-width:820px){
+  .app{grid-template-columns:1fr;grid-template-areas:"header" "sidebar" "main";}
+  .sidebar{position:relative;height:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--panel-border);padding:14px;}
+  .sidebar .brand,.sidebar-footer{display:none;}
+  .nav-item{flex-shrink:0;}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="assets/shiver-logo.webp" alt="Shiver" class="sidebar-logo" onerror="this.style.display='none'">
+      <div class="title">Painel de Afiliados</div>
+      <div class="sub">Gestão de Performance</div>
+    </div>
+
+    <button class="nav-item active" data-filter="all"><span class="dot"></span><span>Todos os afiliados</span></button>
+    <button class="nav-item" data-filter="green"><span class="dot"></span><span>Escalando</span></button>
+    <button class="nav-item" data-filter="amber"><span class="dot"></span><span>Em andamento</span></button>
+    <button class="nav-item" data-filter="red"><span class="dot"></span><span>Travados</span></button>
+    <button class="nav-item" data-filter="scale"><span class="dot"></span><span>Prontos p/ escalar</span></button>
+
+    <div class="sidebar-footer">
+      <div>Operação Shiver</div>
+      <small>Sincronizado com Supabase</small>
+      <div class="live-row"><span class="dot-live"></span><span id="liveTime">--:--</span></div>
+    </div>
+  </aside>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="filter-label">Status</span>
+      <div class="seg" id="status-seg">
+        <button data-filter="all" class="active">Todos</button>
+        <button data-filter="green">Escalando</button>
+        <button data-filter="amber">Andamento</button>
+        <button data-filter="red">Travados</button>
+        <button data-filter="scale">Prontos</button>
+      </div>
+    </div>
+
+    <input class="search-input" type="text" placeholder="🔍  Buscar afiliado..." oninput="setSearch(this.value)">
+
+    <div class="header-right">
+      <span class="sync-badge ok" id="syncBadge">Sincronizado</span>
+      <button class="btn-new" onclick="openNewModal()">
+        <span class="plus">+</span> Novo Afiliado
+      </button>
+      <div class="header-brand">
+        <img src="assets/shiver-logo.webp" alt="Shiver" onerror="this.style.display='none'">
+        <div class="meta"><span>Operação</span><strong>Shiver</strong></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="view-title">
+      <h1>Resultado Total</h1>
+      <span class="subtitle">Visão consolidada da operação</span>
+      <span class="badge" id="viewBadge">—</span>
+    </div>
+
+    <div class="kpi-row" id="metricsGrid"></div>
+
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-head"><h3>FTDs — últimos 7 dias</h3><span class="chart-sub">Performance consolidada</span></div>
+        <div class="chart-canvas-wrap"><canvas id="mainChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head"><h3>Ranking por FTD</h3><span class="chart-sub">7 dias</span></div>
+        <div class="rank-list" id="rankList"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Afiliados<span class="count" id="affCount">0</span></div>
+      <div class="affiliates-grid" id="affGrid">
+        <div class="loading-state"><div class="spinner"></div> Carregando afiliados...</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL NOVO AFILIADO -->
+<div class="modal-overlay" id="newModal">
+  <div class="modal">
+    <div class="modal-title">Novo Afiliado</div>
+    <div class="modal-field">
+      <label>Nome</label>
+      <input type="text" id="newAffName" placeholder="Nome completo..." autocomplete="off">
+    </div>
+    <div class="modal-field">
+      <label>Cor do Avatar</label>
+      <div class="color-picker" id="colorPicker"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeNewModal()">Cancelar</button>
+      <button class="btn-confirm" id="btnCreate" onclick="createAffiliate()" disabled>Criar Afiliado</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR EXCLUSÃO -->
+<div class="modal-overlay" id="delModal">
+  <div class="modal modal-del">
+    <div class="modal-title">Excluir Afiliado</div>
+    <div class="modal-body">Tem certeza que deseja excluir <strong id="delAffName"></strong>?<br>Todos os dados de checklist e performance serão perdidos.</div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeDelModal()">Cancelar</button>
+      <button class="btn-delete" onclick="confirmDelete()">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  SUPABASE CONFIG
+// ============================================================
+const SUPABASE_URL  = 'https://dsmupbmwvsieizmckojq.supabase.co';
+const SUPABASE_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzbXVwYm13dnNpZWl6bWNrb2pxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzczODc1MjAsImV4cCI6MjA5Mjk2MzUyMH0.qlYNKhxMTs_nmO7uMCB6PiEJvv-wz6eORjuctKuqXCs';
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ============================================================
+//  CONSTANTS
+// ============================================================
+const DEFAULT_EXPERTS = [
+  "PH Marques","Patrick Ferreira","Dinho Barreto","Guilherme Betti",
+  "Elisabeth Pimentel","Uialiam Moraes","Victor Werneck","Paizão",
+  "Fernando Filho","Vinicius Messer"
+];
+
+// Paleta muted/profissional — sem carnaval
+const AVATAR_COLORS = [
+  ['#29ABE2','rgba(41,171,226,0.18)'],   // Shiver Blue
+  ['#5B8DEF','rgba(91,141,239,0.18)'],   // Steel Blue
+  ['#7C6FF7','rgba(124,111,247,0.18)'],  // Indigo
+  ['#56D4B3','rgba(86,212,179,0.18)'],   // Teal
+  ['#66BB6A','rgba(102,187,106,0.18)'],  // Forest
+  ['#AB9DF2','rgba(171,157,242,0.18)'],  // Lavender
+  ['#90A4AE','rgba(144,164,174,0.18)'],  // Slate
+  ['#FFA726','rgba(255,167,38,0.18)'],   // Amber
+  ['#EF7777','rgba(239,119,119,0.18)'],  // Coral
+  ['#4DB6AC','rgba(77,182,172,0.18)'],   // Mint
+  ['#9E9E9E','rgba(158,158,158,0.18)'],  // Neutral
+  ['#B0BEC5','rgba(176,190,197,0.18)'],  // Blue Grey
+];
+
+const CHECKS = {
+  mecanismo:    { label: 'Mecanismo',          items: ['Nome do mecanismo','Mecanismo definido','Mecanismo funcional'] },
+  funil_form:   { label: 'Funil Formulário',   items: ['Vídeo bolinhas','Explicação do mecanismo','Link canal grátis','Link canal VIP'] },
+  funil_trafego:{ label: 'Funil Tráfego Pago', items: ['Vídeos bolinhas','Depoimentos / prova social','Vídeo usando mecanismo','Link canal'] },
+  facebook:     { label: 'Facebook',           items: ['Conta de anúncio','Fanpage','Landing page'] },
+};
+const TOTAL = Object.values(CHECKS).reduce((s,v)=>s+v.items.length,0) + 2;
+
+// ============================================================
+//  STATE
+// ============================================================
+let affiliates   = [];   // array of DB rows
+let activeFilter = 'all';
+let searchVal    = '';
+let expandedCards = new Set();
+let mainChart    = null;
+let pendingDeleteId = null;
+let selectedColorIdx = 0;
+
+// ============================================================
+//  SYNC STATUS UI
+// ============================================================
+function setSyncStatus(state) {
+  const el = document.getElementById('syncBadge');
+  el.className = 'sync-badge ' + state;
+  el.textContent = state === 'ok' ? 'Sincronizado' : state === 'saving' ? 'Salvando…' : 'Erro de sync';
+}
+
+// ============================================================
+//  SUPABASE — LOAD + REALTIME
+// ============================================================
+async function loadAffiliates() {
+  const { data, error } = await db.from('affiliates').select('*').order('created_at');
+  if (error) { console.error(error); setSyncStatus('error'); return; }
+  affiliates = data || [];
+  rerender();
+  setSyncStatus('ok');
+}
+
+function subscribeRealtime() {
+  db.channel('affiliates-changes')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'affiliates' }, payload => {
+      if (payload.eventType === 'INSERT') {
+        // dedup: evita duplicar quando o próprio insert já adicionou localmente
+        if (!affiliates.find(a => a.id === payload.new.id)) affiliates.push(payload.new);
+      } else if (payload.eventType === 'UPDATE') {
+        const idx = affiliates.findIndex(a => a.id === payload.new.id);
+        if (idx >= 0) affiliates[idx] = payload.new;
+      } else if (payload.eventType === 'DELETE') {
+        affiliates = affiliates.filter(a => a.id !== payload.old.id);
+      }
+      rerender();
+    })
+    .subscribe();
+}
+
+// ============================================================
+//  SUPABASE — SAVE
+// ============================================================
+const saveTimers = {};
+
+function saveAffiliate(aff) {
+  clearTimeout(saveTimers[aff.id]);
+  setSyncStatus('saving');
+  saveTimers[aff.id] = setTimeout(async () => {
+    const { error } = await db.from('affiliates').upsert({
+      id: aff.id,
+      name: aff.name,
+      color_idx: aff.color_idx,
+      checks: aff.checks,
+      status: aff.status,
+      perf: aff.perf,
+    });
+    setSyncStatus(error ? 'error' : 'ok');
+    if (error) console.error(error);
+  }, 600);
+}
+
+// ============================================================
+//  HELPERS
+// ============================================================
+function getAff(id) { return affiliates.find(a => a.id === id); }
+
+function getProgress(aff) {
+  let done = 0;
+  Object.keys(CHECKS).forEach(k => CHECKS[k].items.forEach((_,i) => { if (aff.checks?.[k+'_'+i]) done++; }));
+  if (aff.status?.iniciou) done++;
+  if (aff.status?.escalar) done++;
+  return Math.round(done / TOTAL * 100);
+}
+
+function getColor(pct) { return pct>=80?'green':pct>=50?'amber':'red'; }
+function getBarHex(pct) { return pct>=80?'#0DFA08':pct>=50?'#ffb75e':'#ff5770'; }
+
+function getTodayFTD(aff) {
+  const today = new Date().toISOString().split('T')[0];
+  const p = (aff.perf||[]).find(x => x.date === today);
+  return p ? parseInt(p.ftd)||0 : 0;
+}
+
+function get7Days(aff) {
+  const perf = [...(aff.perf||[])].sort((a,b)=>a.date.localeCompare(b.date)).slice(-7);
+  return {
+    perf,
+    lives: perf.filter(d=>d.live).length,
+    ftd7: perf.reduce((s,d)=>s+(parseInt(d.ftd)||0),0),
+  };
+}
+
+function getAlerts(aff) {
+  const sorted = [...(aff.perf||[])].sort((a,b)=>b.date.localeCompare(a.date));
+  const out = [];
+  if (sorted.length>=2 && !sorted[0].live && !sorted[1].live)
+    out.push({type:'red', msg:'2 dias sem live — cobrar agora'});
+  if (sorted.length>=3 && [0,1,2].every(i=>sorted[i]?.class==='bad'))
+    out.push({type:'amber', msg:'3 dias ruins seguidos'});
+  if (sorted.length>=3 && [0,1,2].every(i=>sorted[i]?.class==='good'))
+    out.push({type:'green', msg:'Sequência positiva! Oportunidade de escalar'});
+  return out;
+}
+
+function getNextAction(aff) {
+  const pct = getProgress(aff);
+  const alerts = getAlerts(aff);
+  if (alerts.find(a=>a.type==='red')) return { icon:'🚨', label:'Ação urgente', text: alerts[0].msg };
+  if (aff.status?.escalar)            return { icon:'🚀', label:'Pronto',        text:'Pronto para escalar — rodar tráfego' };
+  if (pct >= 80)                      return { icon:'⚡', label:'Quase lá',      text:'Revisar e escalar' };
+  for (const k of Object.keys(CHECKS)) {
+    const missing = CHECKS[k].items.filter((_,i)=>!aff.checks?.[k+'_'+i]);
+    if (missing.length) return { icon:'📌', label:'Faltando', text: missing[0] };
+  }
+  if (!aff.status?.iniciouQuem) return { icon:'👤', label:'Info faltando', text:'Preencher quem iniciou' };
+  return { icon:'✅', label:'OK', text:'Setup completo' };
+}
+
+function getPriority(aff) {
+  if (getAlerts(aff).find(a=>a.type==='red')) return { label:'Agir hoje',        cls:'tag-red'   };
+  const pct = getProgress(aff);
+  if (aff.status?.escalar)   return { label:'Escalar',           cls:'tag-green' };
+  if (pct >= 70)             return { label:'Monitorar',         cls:'tag-amber' };
+  return                            { label:'Baixa prioridade', cls:'tag-blue'  };
+}
+
+function getScore(aff) {
+  const s7 = get7Days(aff);
+  let score = getProgress(aff)*2 + s7.ftd7*3 + s7.lives*5;
+  if (aff.status?.escalar) score += 100;
+  if (getAlerts(aff).find(a=>a.type==='red')) score -= 50;
+  return score;
+}
+
+function initials(name) { return name.split(' ').slice(0,2).map(n=>n[0]).join('').toUpperCase(); }
+
+// ============================================================
+//  RENDER METRICS
+// ============================================================
+function renderMetrics() {
+  const today = new Date().toISOString().split('T')[0];
+  const ftdToday   = affiliates.reduce((s,a)=>s+getTodayFTD(a),0);
+  const ftd7       = affiliates.reduce((s,a)=>s+get7Days(a).ftd7,0);
+  const activeToday= affiliates.filter(a=>(a.perf||[]).some(p=>p.date===today&&p.live)).length;
+  const inactive   = affiliates.length - activeToday;
+  const ready      = affiliates.filter(a=>a.status?.escalar).length;
+
+  document.getElementById('viewBadge').textContent = `${affiliates.length} afiliados`;
+
+  document.getElementById('metricsGrid').innerHTML = [
+    { label:'Total Afiliados', value: affiliates.length, color:'#29ABE2' },
+    { label:'FTD Hoje',        value: ftdToday,          color:'#0DFA08', accent:true },
+    { label:'FTD 7 dias',      value: ftd7,              color:'#a855f7' },
+    { label:'Ativos hoje',     value: activeToday,       color:'#06b6d4' },
+    { label:'Inativos',        value: inactive,          color:'#ff5770' },
+    { label:'Prontos p/ escalar', value: ready,          color:'#ffb75e' },
+  ].map(c=>`
+    <div class="kpi${c.accent?' accent':''}" style="--kpi-color:${c.color}">
+      <div class="label">${c.label}</div>
+      <div class="value">${c.value}</div>
+    </div>`).join('');
+}
+
+// ============================================================
+//  RENDER CHART
+// ============================================================
+function renderChart() {
+  const days=[], labels=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date(); d.setDate(d.getDate()-i);
+    days.push(d.toISOString().split('T')[0]);
+    labels.push(['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][d.getDay()]);
+  }
+  const totals = days.map(day=>affiliates.reduce((s,a)=>{
+    const p=(a.perf||[]).find(x=>x.date===day);
+    return s+(p?parseInt(p.ftd)||0:0);
+  },0));
+
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  if (mainChart) mainChart.destroy();
+  mainChart = new Chart(ctx,{
+    type:'bar',
+    data:{ labels, datasets:[{
+      label:'FTDs', data:totals,
+      backgroundColor:totals.map((_,i)=>i===totals.length-1?'#29ABE2':'rgba(41,171,226,0.32)'),
+      borderRadius:6, borderSkipped:false,
+    }]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{backgroundColor:'#0d0d0d',titleColor:'#fff',bodyColor:'rgba(255,255,255,0.7)',borderColor:'rgba(255,255,255,0.08)',borderWidth:1}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'rgba(255,255,255,.56)',font:{family:'Inter',size:11,weight:'500'}}},
+        y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'rgba(255,255,255,.56)',font:{family:'Inter',size:11,weight:'500'}},beginAtZero:true},
+      }
+    }
+  });
+}
+
+// ============================================================
+//  RENDER RANKING
+// ============================================================
+function renderRanking() {
+  const ranked = [...affiliates]
+    .map(a=>({...a, ftd7:get7Days(a).ftd7}))
+    .sort((a,b)=>b.ftd7-a.ftd7).slice(0,7);
+  const posClass = i => i===0?'gold':i===1?'silver':i===2?'bronze':'';
+  document.getElementById('rankList').innerHTML = ranked.map((r,i)=>{
+    const [col,colDim]=AVATAR_COLORS[r.color_idx%AVATAR_COLORS.length];
+    return `<div class="rank-item">
+      <span class="rank-pos ${posClass(i)}">${i+1}</span>
+      <div class="rank-avatar" style="background:${colDim};color:${col}">${initials(r.name)}</div>
+      <span class="rank-name">${r.name}</span>
+      <span class="rank-ftd">${r.ftd7}</span>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+//  RENDER AFFILIATES
+// ============================================================
+function renderAffiliates() {
+  let sorted = [...affiliates].sort((a,b)=>getScore(b)-getScore(a));
+  if(activeFilter==='green') sorted=sorted.filter(a=>getColor(getProgress(a))==='green');
+  if(activeFilter==='amber') sorted=sorted.filter(a=>getColor(getProgress(a))==='amber');
+  if(activeFilter==='red')   sorted=sorted.filter(a=>getColor(getProgress(a))==='red');
+  if(activeFilter==='scale') sorted=sorted.filter(a=>a.status?.escalar);
+  if(searchVal) sorted=sorted.filter(a=>a.name.toLowerCase().includes(searchVal.toLowerCase()));
+
+  document.getElementById('affCount').textContent = `${sorted.length} afiliados`;
+  const grid = document.getElementById('affGrid');
+  if (!sorted.length) {
+    // sem afiliados no banco: oferecer seed
+    if (affiliates.length === 0) {
+      grid.innerHTML=`<div class="empty-state" style="grid-column:1/-1">
+        <div style="font-size:32px;margin-bottom:12px;opacity:.4">👥</div>
+        <div style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px">Nenhum afiliado cadastrado</div>
+        <div style="font-size:13px;margin-bottom:20px">Importe os experts padrão ou crie um novo manualmente.</div>
+        <button id="btnSeed" onclick="seedExperts()" style="background:var(--primary);color:var(--bg);border:none;padding:11px 24px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;">
+          Importar experts padrão (${DEFAULT_EXPERTS.length})
+        </button>
+      </div>`;
+    } else {
+      grid.innerHTML='<div class="empty-state" style="grid-column:1/-1">Nenhum afiliado encontrado para este filtro</div>';
+    }
+    return;
+  }
+
+  grid.innerHTML = sorted.map(aff=>{
+    const [col,colDim]=AVATAR_COLORS[aff.color_idx%AVATAR_COLORS.length];
+    const pct=getProgress(aff), colorKey=getColor(pct), barHex=getBarHex(pct);
+    const s7=get7Days(aff), alerts=getAlerts(aff), next=getNextAction(aff), pri=getPriority(aff);
+    const isExpanded=expandedCards.has(aff.id);
+
+    const statusTag=colorKey==='green'?'<span class="tag tag-green">Escalando</span>'
+      :colorKey==='amber'?'<span class="tag tag-amber">Em andamento</span>'
+      :'<span class="tag tag-red">Travado</span>';
+
+    const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d.toISOString().split('T')[0]);}
+    const tlBlocks=days.map(day=>{
+      const p=(aff.perf||[]).find(x=>x.date===day);
+      const cls=p?p.class==='good'?'good':p.class==='med'?'med':'bad':'empty';
+      return `<div class="tl-block ${cls}" title="${day}"></div>`;
+    }).join('');
+
+    const alertsHtml=alerts.map(a=>`<div class="alert-banner a-${a.type}">${a.msg}</div>`).join('');
+
+    return `<div class="aff-card${isExpanded?' expanded':''}" id="card-${aff.id}" style="--card-color:${col}" onclick="toggleExpand('${aff.id}',event)">
+      <button class="card-delete" title="Excluir afiliado" onclick="openDelModal('${aff.id}',event)">✕</button>
+      <div class="card-main">
+        <div class="card-top">
+          <div class="card-avatar" style="background:${colDim};color:${col}">${initials(aff.name)}</div>
+          <div class="card-info">
+            <div class="card-name">${aff.name}</div>
+            <div class="card-tags">${statusTag}<span class="tag ${pri.cls}">${pri.label}</span></div>
+          </div>
+        </div>
+        <div class="card-progress-section">
+          <div class="progress-header">
+            <span class="progress-label">Progresso do setup</span>
+            <span class="progress-pct" style="color:${barHex}">${pct}%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${barHex}"></div></div>
+        </div>
+        <div class="next-action">
+          <span class="next-action-icon">${next.icon}</span>
+          <div class="next-action-text"><strong>Próxima ação</strong>${next.text}</div>
+        </div>
+        <div class="mini-metrics">
+          <div class="mini-metric"><div class="mini-metric-value" style="color:${barHex}">${getTodayFTD(aff)}</div><div class="mini-metric-label">FTD hoje</div></div>
+          <div class="mini-metric"><div class="mini-metric-value" style="color:#29ABE2">${s7.ftd7}</div><div class="mini-metric-label">FTD 7d</div></div>
+          <div class="mini-metric"><div class="mini-metric-value" style="color:#0DFA08">${s7.lives}</div><div class="mini-metric-label">Lives 7d</div></div>
+        </div>
+        <div class="timeline-row">${tlBlocks}<span class="tl-label">7d</span></div>
+      </div>
+      <div class="card-detail${isExpanded?' open':''}" id="detail-${aff.id}" onclick="event.stopPropagation()">
+        ${alertsHtml}
+        <div class="detail-tabs">
+          <button class="dtab active" onclick="switchDTab('${aff.id}','setup',this)">Setup</button>
+          <button class="dtab"        onclick="switchDTab('${aff.id}','status',this)">Status</button>
+          <button class="dtab"        onclick="switchDTab('${aff.id}','perf',this)">Performance</button>
+        </div>
+        <div class="dtab-content active" id="dt-${aff.id}-setup">${renderSetup(aff)}</div>
+        <div class="dtab-content"        id="dt-${aff.id}-status">${renderStatus(aff)}</div>
+        <div class="dtab-content"        id="dt-${aff.id}-perf">${renderPerf(aff)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+//  RENDER SETUP / STATUS / PERF
+// ============================================================
+function renderSetup(aff) {
+  return Object.keys(CHECKS).map(k=>`
+    <div class="check-section">
+      <div class="check-section-title">${CHECKS[k].label}</div>
+      ${CHECKS[k].items.map((item,i)=>{
+        const checked=aff.checks?.[k+'_'+i];
+        return `<div class="check-item${checked?' checked':''}">
+          <input type="checkbox" id="ck-${aff.id}-${k}-${i}" ${checked?'checked':''} onchange="toggleCheck('${aff.id}','${k}',${i},this.checked)">
+          <label for="ck-${aff.id}-${k}-${i}">${item}</label>
+        </div>`;
+      }).join('')}
+    </div>`).join('');
+}
+
+function renderStatus(aff) {
+  const s=aff.status||{};
+  return `<div class="status-section">
+    <div class="status-row">
+      <input type="checkbox" id="ini-${aff.id}" ${s.iniciou?'checked':''} onchange="toggleStat('${aff.id}','iniciou',this.checked)">
+      <label for="ini-${aff.id}">Já iniciou</label>
+    </div>
+    <div class="status-field">
+      <label>Quem iniciou</label>
+      <input type="text" value="${s.iniciouQuem||''}" placeholder="Nome..." oninput="updateTxt('${aff.id}','iniciouQuem',this.value)">
+    </div>
+    <div class="status-field">
+      <label>O que falta</label>
+      <textarea rows="2" placeholder="Descreva os gargalos..." oninput="updateTxt('${aff.id}','oQueFalta',this.value)">${s.oQueFalta||''}</textarea>
+    </div>
+    <div class="status-row" style="color:#0DFA08">
+      <input type="checkbox" id="esc-${aff.id}" ${s.escalar?'checked':''} onchange="toggleStat('${aff.id}','escalar',this.checked)" style="accent-color:#0DFA08">
+      <label for="esc-${aff.id}" style="font-weight:700">Pronto para escalar</label>
+    </div>
+  </div>`;
+}
+
+function renderPerf(aff) {
+  const perf=[...(aff.perf||[])].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
+  const today=new Date().toISOString().split('T')[0];
+  const rows=perf.map(d=>{
+    const chipStyle=d.class==='good'
+      ?'background:var(--green-soft);color:var(--green);border-color:var(--green-line)'
+      :d.class==='med'
+      ?'background:var(--warn-soft);color:var(--warn);border-color:var(--warn-line)'
+      :'background:var(--danger-soft);color:var(--danger);border-color:var(--danger-line)';
+    return `<tr>
+      <td>${d.date}</td>
+      <td>${d.live?'✓':'—'}</td>
+      <td>${d.leads||0}</td>
+      <td style="color:#29ABE2;font-weight:700">${d.ftd||0}</td>
+      <td><span class="day-chip" style="${chipStyle}">${d.class==='good'?'Bom':d.class==='med'?'Médio':'Ruim'}</span></td>
+      <td><button class="del-btn" onclick="delPerf('${aff.id}','${d.date}')">✕</button></td>
+    </tr>`;
+  }).join('');
+
+  return `<div class="perf-add-row">
+    <div class="pf"><label>Data</label><input type="date" id="pd-${aff.id}-d" value="${today}"></div>
+    <div class="pf"><label>Live</label><select id="pd-${aff.id}-l"><option value="1">Sim</option><option value="0">Não</option></select></div>
+    <div class="pf"><label>Leads</label><input type="number" id="pd-${aff.id}-le" value="0" min="0"></div>
+    <div class="pf"><label>FTDs</label><input type="number" id="pd-${aff.id}-f" value="0" min="0"></div>
+    <div class="pf"><label>Dia</label><select id="pd-${aff.id}-c"><option value="good">Bom</option><option value="med">Médio</option><option value="bad">Ruim</option></select></div>
+    <button class="pf-save" onclick="addPerf('${aff.id}')">Salvar</button>
+  </div>
+  ${rows
+    ?`<table class="perf-table"><thead><tr><th>Data</th><th>Live</th><th>Leads</th><th>FTD</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table>`
+    :'<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:16px 0">Nenhum registro ainda</div>'}`;
+}
+
+// ============================================================
+//  INTERACTIONS
+// ============================================================
+function toggleExpand(id,e) {
+  if (expandedCards.has(id)) expandedCards.delete(id);
+  else expandedCards.add(id);
+  const card=document.getElementById('card-'+id);
+  const detail=document.getElementById('detail-'+id);
+  if (!card||!detail) return;
+  card.classList.toggle('expanded', expandedCards.has(id));
+  detail.classList.toggle('open', expandedCards.has(id));
+}
+
+function switchDTab(id,tab,el) {
+  ['setup','status','perf'].forEach(t=>document.getElementById('dt-'+id+'-'+t)?.classList.toggle('active',t===tab));
+  el.closest('.detail-tabs').querySelectorAll('.dtab').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function toggleCheck(id,k,i,val) {
+  const aff=getAff(id); if(!aff) return;
+  if(!aff.checks) aff.checks={};
+  aff.checks[k+'_'+i]=val;
+  saveAffiliate(aff); rerender();
+}
+
+function toggleStat(id,key,val) {
+  const aff=getAff(id); if(!aff) return;
+  if(!aff.status) aff.status={};
+  aff.status[key]=val;
+  saveAffiliate(aff); rerender();
+}
+
+const txtTimers={};
+function updateTxt(id,key,val) {
+  const aff=getAff(id); if(!aff) return;
+  if(!aff.status) aff.status={};
+  aff.status[key]=val;
+  clearTimeout(txtTimers[id+key]);
+  txtTimers[id+key]=setTimeout(()=>saveAffiliate(aff),1000);
+}
+
+function addPerf(id) {
+  const aff=getAff(id); if(!aff) return;
+  const date=document.getElementById('pd-'+id+'-d')?.value; if(!date) return;
+  const live=document.getElementById('pd-'+id+'-l')?.value==='1';
+  const leads=parseInt(document.getElementById('pd-'+id+'-le')?.value)||0;
+  const ftd=parseInt(document.getElementById('pd-'+id+'-f')?.value)||0;
+  const cls=document.getElementById('pd-'+id+'-c')?.value||'med';
+  if(!aff.perf) aff.perf=[];
+  const ex=aff.perf.findIndex(p=>p.date===date);
+  if(ex>=0) aff.perf[ex]={date,live,leads,ftd,class:cls};
+  else aff.perf.push({date,live,leads,ftd,class:cls});
+  saveAffiliate(aff);
+  expandedCards.add(id);
+  rerender();
+  setTimeout(()=>{
+    const dt=document.getElementById('detail-'+id);
+    if(dt){
+      dt.classList.add('open');
+      dt.querySelectorAll('.dtab').forEach((t,i)=>t.classList.toggle('active',i===2));
+      ['setup','status','perf'].forEach((t,i)=>dt.querySelector('#dt-'+id+'-'+t)?.classList.toggle('active',i===2));
+    }
+  },50);
+}
+
+function delPerf(id,date) {
+  const aff=getAff(id); if(!aff) return;
+  aff.perf=(aff.perf||[]).filter(p=>p.date!==date);
+  saveAffiliate(aff); rerender();
+}
+
+function setFilter(f) {
+  activeFilter=f;
+  document.querySelectorAll('#status-seg button').forEach(b=>b.classList.toggle('active',b.dataset.filter===f));
+  document.querySelectorAll('.sidebar .nav-item').forEach(b=>b.classList.toggle('active',b.dataset.filter===f));
+  renderAffiliates();
+}
+
+function setSearch(v) { searchVal=v; renderAffiliates(); }
+
+// ============================================================
+//  CREATE AFFILIATE MODAL
+// ============================================================
+function buildColorPicker() {
+  const container=document.getElementById('colorPicker');
+  container.innerHTML=AVATAR_COLORS.map(([col],i)=>`
+    <div class="color-dot${i===0?' selected':''}" style="background:${col}" data-idx="${i}" onclick="selectColor(${i})" title="${col}">
+      ${i===0?'✓':''}
+    </div>`).join('')
+  + `<div class="color-dot color-dot-custom" title="Cor personalizada" onclick="triggerCustomColor()">
+      <input type="color" id="customColorInput" value="#29ABE2" oninput="applyCustomColor(this.value)" style="opacity:0;position:absolute;width:100%;height:100%;cursor:pointer;border:none;">
+      🎨
+    </div>`;
+}
+
+function selectColor(idx) {
+  selectedColorIdx = idx;
+  document.querySelectorAll('.color-dot:not(.color-dot-custom)').forEach((el,i)=>{
+    el.classList.toggle('selected', i===idx);
+    el.textContent = i===idx ? '✓' : '';
+  });
+  document.querySelector('.color-dot-custom')?.classList.remove('selected');
+}
+
+function triggerCustomColor() {
+  document.getElementById('customColorInput')?.click();
+}
+
+function applyCustomColor(hex) {
+  // guarda a cor custom no slot 99
+  selectedColorIdx = 99;
+  AVATAR_COLORS[99] = [hex, hex+'2e'];
+  document.querySelectorAll('.color-dot:not(.color-dot-custom)').forEach(el=>{ el.classList.remove('selected'); el.textContent=''; });
+  const dot = document.querySelector('.color-dot-custom');
+  if(dot){ dot.classList.add('selected'); dot.style.background=hex; }
+}
+
+function openNewModal() {
+  buildColorPicker();
+  document.getElementById('newAffName').value='';
+  document.getElementById('btnCreate').disabled=true;
+  document.getElementById('newModal').classList.add('open');
+  setTimeout(()=>document.getElementById('newAffName').focus(),100);
+}
+
+function closeNewModal() { document.getElementById('newModal').classList.remove('open'); }
+
+document.getElementById('newAffName').addEventListener('input', function() {
+  document.getElementById('btnCreate').disabled = this.value.trim().length < 2;
+});
+
+async function seedExperts() {
+  const btn = document.getElementById('btnSeed');
+  if(btn){ btn.disabled=true; btn.textContent='Importando…'; }
+  const rows = DEFAULT_EXPERTS.map((name,i)=>({
+    name,
+    color_idx: i % AVATAR_COLORS.length,
+    checks: {},
+    status: { iniciou:false, iniciouQuem:'', oQueFalta:'', escalar:false },
+    perf: [],
+  }));
+  const { data, error } = await db.from('affiliates').insert(rows).select();
+  if(error){ console.error(error); setSyncStatus('error'); return; }
+  affiliates.push(...data.filter(d=>!affiliates.find(a=>a.id===d.id)));
+  rerender(); setSyncStatus('ok');
+}
+
+async function createAffiliate() {
+  const name=document.getElementById('newAffName').value.trim();
+  if(name.length<2) return;
+  const btn=document.getElementById('btnCreate');
+  btn.disabled=true; btn.textContent='Criando…';
+
+  const { data, error } = await db.from('affiliates').insert([{
+    name,
+    color_idx: selectedColorIdx,
+    checks: {},
+    status: { iniciou:false, iniciouQuem:'', oQueFalta:'', escalar:false },
+    perf: [],
+  }]).select().single();
+
+  btn.textContent='Criar Afiliado';
+  if(error){ console.error(error); setSyncStatus('error'); btn.disabled=false; return; }
+
+  affiliates.push(data);
+  closeNewModal();
+  rerender();
+  setSyncStatus('ok');
+}
+
+// ============================================================
+//  DELETE AFFILIATE MODAL
+// ============================================================
+function openDelModal(id, e) {
+  e.stopPropagation();
+  pendingDeleteId=id;
+  const aff=getAff(id);
+  document.getElementById('delAffName').textContent=aff?.name||'este afiliado';
+  document.getElementById('delModal').classList.add('open');
+}
+function closeDelModal() { document.getElementById('delModal').classList.remove('open'); pendingDeleteId=null; }
+
+async function confirmDelete() {
+  if(!pendingDeleteId) return;
+  const { error } = await db.from('affiliates').delete().eq('id', pendingDeleteId);
+  if(error){ console.error(error); setSyncStatus('error'); return; }
+  affiliates=affiliates.filter(a=>a.id!==pendingDeleteId);
+  expandedCards.delete(pendingDeleteId);
+  closeDelModal();
+  rerender();
+  setSyncStatus('ok');
+}
+
+// Close modals on overlay click
+['newModal','delModal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',function(e){
+    if(e.target===this) this.classList.remove('open');
+  });
+});
+
+// ============================================================
+//  FILTER BUTTONS
+// ============================================================
+document.querySelectorAll('#status-seg button').forEach(b=>b.addEventListener('click',()=>setFilter(b.dataset.filter)));
+document.querySelectorAll('.sidebar .nav-item').forEach(b=>b.addEventListener('click',()=>setFilter(b.dataset.filter)));
+
+// ============================================================
+//  RERENDER
+// ============================================================
+function rerender() {
+  renderMetrics();
+  renderChart();
+  renderRanking();
+  renderAffiliates();
+}
+
+// ============================================================
+//  CLOCK
+// ============================================================
+function updateClock() {
+  document.getElementById('liveTime').textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+updateClock(); setInterval(updateClock,1000);
+
+// ============================================================
+//  INIT
+// ============================================================
+loadAffiliates().then(()=>subscribeRealtime());
+</script>
+</body>
+</html>
